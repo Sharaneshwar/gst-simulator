@@ -19,6 +19,7 @@ import {
   dateLabel,
   download,
   OtpResend,
+  InlineLoader,
   usePortal,
 } from "./lib";
 
@@ -460,6 +461,65 @@ export function Documents({ kind }) {
     [otp, setOtp] = useState(""),
     [challenge, setChallenge] = useState(null),
     [gstin, setGstin] = useState(taxpayer.gstin);
+  const [portalAccess, setPortalAccess] = useState({
+    email: "",
+    status: "idle",
+  });
+  const [accessRetry, setAccessRetry] = useState(0);
+  const normalizedUsername = username.trim().toLowerCase();
+  const permitted =
+    portalAccess.email === normalizedUsername &&
+    portalAccess.status === "allowed";
+  useEffect(() => {
+    if (logged || page !== "login") return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedUsername)) {
+      setPortalAccess({ email: normalizedUsername, status: "idle" });
+      return;
+    }
+    let current = true;
+    setPortalAccess({ email: normalizedUsername, status: "checking" });
+    const timer = setTimeout(
+      () =>
+        api(
+          "/workspace/documents/access-check",
+          { kind, username: normalizedUsername },
+          undefined,
+          { background: true },
+        )
+          .then((result) => {
+            if (current)
+              setPortalAccess({
+                email: normalizedUsername,
+                status: result.allowed
+                  ? "allowed"
+                  : result.registered
+                    ? "wrong-email"
+                    : "unregistered",
+              });
+          })
+          .catch((error) => {
+            if (current)
+              setPortalAccess({
+                email: normalizedUsername,
+                status: "error",
+                message: error.message,
+              });
+          }),
+      350,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [
+    normalizedUsername,
+    kind,
+    logged,
+    page,
+    active.slug,
+    account?.registeredAt,
+    accessRetry,
+  ]);
   const [lookup, setLookup] = useState(""),
     [lookupType, setLookupType] = useState(eway ? "number" : "acknowledgement"),
     [from, setFrom] = useState(""),
@@ -493,9 +553,13 @@ export function Documents({ kind }) {
     setCaptchaCode("");
   };
   useEffect(() => {
-    if (eway && !logged && page === "login")
+    if (eway && !logged && page === "login" && permitted)
       refreshCaptcha().catch((e) => setError(e.message));
-  }, [kind, logged, page]);
+    else {
+      setCaptcha(null);
+      setCaptchaCode("");
+    }
+  }, [kind, logged, page, permitted]);
   const set = (k, v) => setForm((old) => ({ ...old, [k]: v }));
   const setParty = (party, k, v) =>
     setForm((old) => ({ ...old, [party]: { ...old[party], [k]: v } }));
@@ -689,17 +753,63 @@ export function Documents({ kind }) {
           ) : (
             <Panel title={`${title} Login`}>
               <Input
-                label="Username"
+                label="Email / Username"
+                type="email"
+                autoComplete="username"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                aria-describedby="document-login-access"
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setPassword("");
+                  setPortalAccess({ email: "", status: "idle" });
+                }}
               />
+              <div
+                id="document-login-access"
+                className="login-access-message"
+                aria-live="polite"
+              >
+                {portalAccess.email === normalizedUsername &&
+                  portalAccess.status === "checking" && (
+                    <InlineLoader label="Checking portal registration" />
+                  )}
+                {portalAccess.email === normalizedUsername &&
+                  portalAccess.status === "unregistered" && (
+                    <>
+                      This business is not registered for the {title}. Select
+                      NEW REGISTRATION to create its portal login.
+                    </>
+                  )}
+                {portalAccess.email === normalizedUsername &&
+                  portalAccess.status === "wrong-email" && (
+                    <>
+                      This email is not registered for this business’s {title}.
+                      Use its registered email.
+                    </>
+                  )}
+                {portalAccess.email === normalizedUsername &&
+                  portalAccess.status === "error" && (
+                    <>
+                      {portalAccess.message}{" "}
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => setAccessRetry((value) => value + 1)}
+                      >
+                        Retry
+                      </button>
+                    </>
+                  )}
+              </div>
               <Input
                 label="Password"
                 type="password"
+                autoComplete="current-password"
+                disabled={!permitted}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              {eway && (
+              {eway && permitted && (
                 <div className="eway-captcha">
                   <div>
                     {captcha && (
@@ -722,10 +832,15 @@ export function Documents({ kind }) {
               )}
               <div className="actions">
                 <Btn
+                  disabled={
+                    !permitted ||
+                    !password ||
+                    (eway && (!captcha || !captchaCode.trim()))
+                  }
                   onClick={async () => {
                     await mutate("documents/login", {
                       kind,
-                      username,
+                      username: normalizedUsername,
                       password,
                       captchaId: captcha?.id,
                       captcha: captchaCode,

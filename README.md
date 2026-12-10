@@ -1,5 +1,7 @@
 # GST Practice Portal
 
+Production website: [gst.scalive.co.in](https://gst.scalive.co.in). App routes use clean paths such as `/returns`; old `/#/returns` links are migrated automatically.
+
 A GST portal practice environment for a practical Tally Prime with GST course. The interface follows the GST portal observed on 24 October 2026: masthead, navigation, homepage, login, registration forms, return tiles, section tables and payment routes. There are no lessons, assignments, grading or instructor-review screens.
 
 Each account has independent business records. Each business has separate monthly invoices, supplier statements, GSTR-1 and GSTR-3B filings, with shared cash/credit ledgers, challans, registration applications and documents. GSTR-2A/2B are read-only statements. Challan creation, cash deposit, tax offset and filing are separate operations. Neon PostgreSQL stores accounts, invitations, OTP delivery state and saved returns independently of the backend deployment.
@@ -63,7 +65,7 @@ Demo accounts are created only when `GST_SEED_DEMO_USERS=1` in local development
 
 1. Push this project to a Git repository.
 2. In Render, create a Node **Web Service** with `backend` as the root directory, or use the root `render.yaml` Blueprint.
-3. Set `FRONTEND_ORIGIN` to the final Vercel URL (for example, `https://gst-practice-lab.vercel.app`).
+3. Set `FRONTEND_ORIGIN` to the final Vercel URL (for example, `https://gst.scalive.co.in`).
 4. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and stable strong private values for `TOKEN_SECRET` and `OTP_SECRET`. Remove `SQLITE_PATH` from the deployed environment.
 5. Copy the deployed API URL, for example `https://gst-practice-lab-api.onrender.com`.
 

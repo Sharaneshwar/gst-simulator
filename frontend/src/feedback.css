@@ -1,0 +1,162 @@
+.password-input {
+  position: relative;
+  width: 100%;
+}
+.password-input input {
+  padding-right: 46px;
+}
+.password-toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 42px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #405b7d;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.password-toggle:hover:not(:disabled) {
+  background: #eef3fa;
+  color: #172e56;
+}
+.password-toggle:disabled {
+  color: #929aa6;
+  cursor: not-allowed;
+}
+.password-toggle:focus-visible {
+  outline: 2px solid #2761ae;
+  outline-offset: -3px;
+}
+.password-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.app-toast {
+  position: fixed;
+  z-index: 10000;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  width: min(580px, calc(100vw - 32px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 14px 16px 18px;
+  border: 1px solid #ced9e6;
+  border-left: 4px solid #238354;
+  border-radius: 10px;
+  background: #fff;
+  color: #15352c;
+  box-shadow:
+    0 8px 36px #10243c30,
+    0 2px 8px #10243c12;
+  font:
+    13px/1.6 Verdana,
+    sans-serif;
+  animation: toast-enter 220ms ease-out both;
+}
+.app-toast--error {
+  border-left-color: #c24343;
+  color: #872d2d;
+}
+.app-toast > svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin-top: 1px;
+  fill: none;
+  stroke: #238354;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.app-toast--error > svg {
+  stroke: #bc3939;
+}
+.app-toast > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-height: min(35vh, 240px);
+  overflow-y: auto;
+}
+.app-toast button {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #5b687b;
+  cursor: pointer;
+}
+.app-toast button:hover {
+  background: #edf1f7;
+}
+.app-toast button:focus-visible {
+  outline: 2px solid #2761ae;
+}
+.app-toast button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.app-toast--leaving {
+  animation: toast-leave 180ms ease-in both;
+  pointer-events: none;
+}
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@keyframes toast-leave {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-toast,
+  .app-toast--leaving {
+    animation-duration: 1ms;
+  }
+}
+@media (max-width: 600px) {
+  .app-toast {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 13px 10px 13px 14px;
+    font-size: 12px;
+  }
+}
+@media print {
+  .app-toast,
+  .password-toggle {
+    display: none !important;
+  }
+}

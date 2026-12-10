@@ -7,7 +7,7 @@ function createInvitationMailer(env = process.env, createTransport, fetchImpl) {
     const frontend = String(env.FRONTEND_ORIGIN || "http://localhost:4173")
       .split(",")[0]
       .trim();
-    const loginUrl = new URL("/#/login", frontend).href;
+    const loginUrl = new URL("/login", frontend).href;
     const result = await transporter.sendMail({
       from: { name: "GST Simulator", address: transporter.senderEmail() },
       to: { address: to },

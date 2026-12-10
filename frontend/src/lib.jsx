@@ -10,7 +10,7 @@ export {
 } from "./loading";
 import { Dropdown } from "./dropdown";
 export { Dropdown } from "./dropdown";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { usePortal } from "./portal-context";
 export { PortalContext, usePortal } from "./portal-context";
 export const HEADS = ["igst", "cgst", "sgst", "cess"];
@@ -176,9 +176,46 @@ export function Field({ label, required, help, children, className = "" }) {
   );
 }
 export function Input({ label, required, help, ...props }) {
+  const [revealed, setRevealed] = useState(false);
+  const generatedId = useId();
+  const password = props.type === "password";
+  const inputId = props.id || generatedId;
+  useEffect(() => {
+    if (props.disabled || props.value === "") setRevealed(false);
+  }, [props.disabled, props.value]);
+  const input = (
+    <input
+      {...props}
+      id={inputId}
+      required={required}
+      type={password && revealed && !props.disabled ? "text" : props.type}
+    />
+  );
   return (
     <Field label={label} required={required} help={help}>
-      <input {...props} required={required} />
+      {password ? (
+        <div className="password-input">
+          {input}
+          <button
+            type="button"
+            className="password-toggle"
+            disabled={props.disabled}
+            aria-controls={inputId}
+            aria-pressed={revealed && !props.disabled}
+            aria-label={`${revealed ? "Hide" : "Show"} ${String(label || "password").toLowerCase()}`}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setRevealed((value) => !value)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              {revealed && <path d="m3 3 18 18" />}
+            </svg>
+          </button>
+        </div>
+      ) : (
+        input
+      )}
     </Field>
   );
 }

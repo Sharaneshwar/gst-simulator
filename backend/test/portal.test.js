@@ -2217,3 +2217,46 @@ test("IRP synchronization, HSN replacement and the source workbook finish throug
   await book.xlsx.load(Buffer.from(exported.base64, "base64"));
   assert.equal(book.worksheets[0].getCell("A2").value, "IRP/HTTP1");
 });
+
+test("document portal access checks are read-only, normalize emails and never enable another business's login", async () => {
+  await reset();
+  const username = (await request("/portal")).user.email;
+  const check = (kind, email = username, auth) =>
+    request(
+      "/workspace/documents/access-check",
+      { kind, username: email },
+      auth,
+    );
+  const before = (await request("/portal")).activeCase.state;
+  const missing = await check("eway");
+  assert.equal(missing.code, 200);
+  assert.equal(missing.registered, false);
+  assert.equal(missing.allowed, false);
+  assert.equal(missing.state, undefined);
+  assert.deepEqual((await request("/portal")).activeCase.state, before);
+  const attempt = await action("documents/login", {
+    kind: "eway",
+    username,
+    password: "12345",
+  });
+  assert.equal(attempt.code, 400);
+  assert.match(attempt.message, /Register this business/);
+  await documentLogin("eway");
+  const registered = await check("eway", "  " + username.toUpperCase() + "  ");
+  assert.equal(registered.allowed, true);
+  assert.equal(registered.registered, true);
+  const wrong = await check("eway", "unregistered@example.com");
+  assert.equal(wrong.allowed, false);
+  assert.equal(wrong.registered, true);
+  assert.equal((await check("einvoice")).registered, false);
+  const otherToken = (
+    await request(
+      "/auth/login",
+      { email: "student@demo.com", password: "12345" },
+      "",
+    )
+  ).token;
+  assert.equal((await check("eway", username, otherToken)).allowed, false);
+  assert.equal((await check("unknown")).code, 400);
+  assert.equal((await check("eway", username, "")).code, 401);
+});

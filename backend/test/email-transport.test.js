@@ -75,7 +75,7 @@ test("all other OTP purposes use the same HTTPS transport", async () => {
     f.calls.every((call) => JSON.parse(call.options.body).to.length === 1),
   );
 });
-test("invitations use Brevo too and preserve the existing login URL and temporary password", async () => {
+test("invitations use Brevo too and preserve the clean login URL and temporary password", async () => {
   const f = fixture();
   const invite = createInvitationMailer(env, f.noSmtp, f.fetchImpl);
   await invite({
@@ -89,7 +89,7 @@ test("invitations use Brevo too and preserve the existing login URL and temporar
   assert.equal(f.calls.length, 1);
   const body = JSON.parse(f.calls[0].options.body);
   assert.equal(body.sender.name, "GST Simulator");
-  assert.match(body.textContent, /https:\/\/example.com\/#\/login/);
+  assert.match(body.textContent, /https:\/\/example.com\/login/);
   assert.match(body.textContent, /aBcDEF/);
   assert.match(body.textContent, /48 hours/);
 });

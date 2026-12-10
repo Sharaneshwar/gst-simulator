@@ -1,3 +1,10 @@
+import { Toast } from "./toast";
+import {
+  migrateLegacyRoute,
+  navigateRoute,
+  routeFromLocation,
+  NAVIGATION_EVENT,
+} from "./routing.mjs";
 import {
   Ecommerce,
   IMS,
@@ -12,7 +19,7 @@ import {
   SupplierStatement,
   NilSupplies,
 } from "./workflows";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   PortalContext,
   Btn,
@@ -55,8 +62,7 @@ const publicRoutes = [
   "contact",
   "search",
 ];
-const currentRoute = () =>
-  decodeURIComponent(window.location.hash.slice(2) || "home");
+const currentRoute = () => routeFromLocation(window.location);
 
 function Shell({ children, ctx }) {
   const { user, active, route, go, logout, loading, pending } = ctx;
@@ -390,15 +396,27 @@ function Shell({ children, ctx }) {
 }
 
 export default function App() {
-  const [route, setRoute] = useState(currentRoute);
+  const [route, setRoute] = useState(() => {
+    migrateLegacyRoute(window);
+    return currentRoute();
+  });
   const [token, setToken] = useState(
     () => localStorage.getItem("gstPortalToken") || "",
   );
   const [portal, setPortal] = useState(null);
   const [loading, setLoading] = useState(Boolean(token));
   const [pending, setPending] = useState(0);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [error, setErrorText] = useState("");
+  const [notice, setNoticeText] = useState("");
+  const [toastId, setToastId] = useState(0);
+  const setError = useCallback((value) => {
+    setErrorText(value);
+    if (value) setToastId((id) => id + 1);
+  }, []);
+  const setNotice = useCallback((value) => {
+    setNoticeText(value);
+    if (value) setToastId((id) => id + 1);
+  }, []);
   const [intended, setIntended] = useState("dashboard");
   const user = portal?.user,
     active = portal?.activeCase,
@@ -434,7 +452,7 @@ export default function App() {
           localStorage.removeItem("gstPortalToken");
           setToken("");
           setPortal(null);
-          window.location.hash = "/login";
+          navigateRoute(window, "login", { replace: true });
         }
         throw new Error(data.message || "Unable to complete the request.");
       }
@@ -456,17 +474,26 @@ export default function App() {
       setIntended(path);
       path = "login";
     }
-    window.location.hash = "/" + encodeURI(path);
+    navigateRoute(window, path);
   }
   useEffect(() => {
     const update = () => {
       setRoute(currentRoute());
       setError("");
-      setNotice("");
       window.scrollTo(0, 0);
     };
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
+    const legacyUpdate = () => {
+      migrateLegacyRoute(window);
+      update();
+    };
+    window.addEventListener("popstate", update);
+    window.addEventListener(NAVIGATION_EVENT, update);
+    window.addEventListener("hashchange", legacyUpdate);
+    return () => {
+      window.removeEventListener("popstate", update);
+      window.removeEventListener(NAVIGATION_EVENT, update);
+      window.removeEventListener("hashchange", legacyUpdate);
+    };
   }, []);
   useEffect(() => {
     if (!token) {
@@ -502,12 +529,6 @@ export default function App() {
     );
     return () => clearInterval(timer);
   }, [token]);
-  useEffect(() => {
-    if (error || notice)
-      document
-        .querySelector(".message")
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [error, notice]);
   async function login(email, password) {
     const data = await api("/auth/login", { email, password });
     await load(data.token);
@@ -516,7 +537,7 @@ export default function App() {
     const destination = publicRoutes.includes(route.split("/")[0])
       ? intended
       : route;
-    window.location.hash = "/" + destination;
+    navigateRoute(window, destination, { replace: true });
   }
   function acceptSession(value) {
     localStorage.setItem("gstPortalToken", value);
@@ -527,7 +548,7 @@ export default function App() {
     localStorage.removeItem("gstPortalToken");
     setToken("");
     setPortal(null);
-    window.location.hash = "/home";
+    navigateRoute(window, "home", { replace: true });
   }
   async function mutate(path, body = {}, options = {}) {
     if (!options.quiet) setError("");
@@ -658,28 +679,18 @@ export default function App() {
   else content = <InfoPage page={parts[0]} />;
   return (
     <PortalContext.Provider value={ctx}>
-      <Shell ctx={ctx}>
-        {(error || notice) && (
-          <div className="container">
-            <div
-              className={`message ${error ? "error" : "success"}`}
-              role={error ? "alert" : "status"}
-            >
-              {error || notice}
-              <button
-                aria-label="Dismiss message"
-                onClick={() => {
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                ×
-              </button>
-            </div>
-          </div>
-        )}
-        {content}
-      </Shell>
+      <Shell ctx={ctx}>{content}</Shell>
+      {(error || notice) && (
+        <Toast
+          key={toastId}
+          message={error || notice}
+          error={!!error}
+          onDismiss={() => {
+            setError("");
+            setNotice("");
+          }}
+        />
+      )}
     </PortalContext.Provider>
   );
 }

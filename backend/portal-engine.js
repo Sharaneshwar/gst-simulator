@@ -2278,6 +2278,20 @@ function mountPortal(app, deps) {
     };
     return { message: "Portal registration completed. You can now log in." };
   });
+  route(
+    "documents/access-check",
+    (body, w) => {
+      if (!["eway", "einvoice"].includes(body.kind))
+        fail("Select a valid document portal.");
+      const account = w.documentPortals?.[body.kind];
+      const registered = !!account;
+      const allowed =
+        registered &&
+        normalizeEmail(body.username) === normalizeEmail(account.username);
+      return { registered, allowed };
+    },
+    { readOnly: true },
+  );
   route("documents/captcha", (body, w) => {
     if (body.kind !== "eway") fail("Select the e-way bill portal.");
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -2302,6 +2316,11 @@ function mountPortal(app, deps) {
     };
   });
   route("documents/login", (body, w, p, ctx) => {
+    if (!["eway", "einvoice"].includes(body.kind))
+      fail("Select a valid document portal.");
+    const account = w.documentPortals?.[body.kind];
+    if (!account)
+      fail("Register this business in the document portal before logging in.");
     if (body.kind === "eway") {
       const challenge = w.documentCaptchas?.eway;
       if (
@@ -2315,10 +2334,8 @@ function mountPortal(app, deps) {
       )
         fail("Enter the correct CAPTCHA code. Refresh it if expired.");
     }
-    const account = w.documentPortals?.[body.kind];
     if (
-      !account ||
-      body.username !== account.username ||
+      normalizeEmail(body.username) !== normalizeEmail(account.username) ||
       !crypto.timingSafeEqual(
         Buffer.from(account.passwordHash, "hex"),
         crypto.scryptSync(String(body.password || ""), account.salt, 32),

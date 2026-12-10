@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import "../portal.css";
 import "../fixes.css";
+import "./feedback.css";
 
 createRoot(document.getElementById("app")).render(
   <StrictMode>

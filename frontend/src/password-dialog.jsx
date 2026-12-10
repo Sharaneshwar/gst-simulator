@@ -6,7 +6,6 @@ export function PasswordDialog({ target, onClose, onSaved }) {
   const [currentPassword, setCurrent] = useState("");
   const [newPassword, setNew] = useState("");
   const [confirmPassword, setConfirm] = useState("");
-  const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
     <Modal
@@ -49,7 +48,7 @@ export function PasswordDialog({ target, onClose, onSaved }) {
           <Input
             label="Current Password"
             required
-            type={visible ? "text" : "password"}
+            type="password"
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrent(e.target.value)}
@@ -60,7 +59,7 @@ export function PasswordDialog({ target, onClose, onSaved }) {
         <Input
           label="New Password"
           required
-          type={visible ? "text" : "password"}
+          type="password"
           autoComplete="new-password"
           minLength={8}
           maxLength={128}
@@ -72,7 +71,7 @@ export function PasswordDialog({ target, onClose, onSaved }) {
         <Input
           label="Confirm New Password"
           required
-          type={visible ? "text" : "password"}
+          type="password"
           autoComplete="new-password"
           minLength={8}
           maxLength={128}
@@ -80,14 +79,6 @@ export function PasswordDialog({ target, onClose, onSaved }) {
           onChange={(e) => setConfirm(e.target.value)}
           disabled={busy}
         />
-        <label className="check-line">
-          <input
-            type="checkbox"
-            checked={visible}
-            onChange={(e) => setVisible(e.target.checked)}
-          />
-          Show passwords
-        </label>
         <div className="actions">
           <Btn type="button" tone="secondary" disabled={busy} onClick={onClose}>
             CANCEL

@@ -522,3 +522,30 @@ test("filing defaults to required DSC and keeps signing disabled until a person 
   assert.match(html, /disabled=""[^>]*>SEND OTP/);
   assert.doesNotMatch(html, />EVC</);
 });
+
+test("password fields include disabled-aware accessible eye controls without changing their form value", () => {
+  const ctx = fixture();
+  const hidden = render(lib.Input, ctx, {
+    label: "Password",
+    type: "password",
+    value: "test-only",
+    onChange() {},
+  });
+  assert.match(hidden, /type="password"/);
+  assert.match(hidden, /aria-label="Show password"/);
+  assert.match(hidden, /aria-pressed="false"/);
+  const disabled = render(lib.Input, ctx, {
+    label: "Confirm Password",
+    type: "password",
+    disabled: true,
+    value: "",
+  });
+  assert.match(disabled, /<button[^>]*disabled=""[^>]*aria-controls=/);
+  const normal = render(lib.Input, ctx, {
+    label: "Email",
+    type: "email",
+    value: "test@example.com",
+    onChange() {},
+  });
+  assert.doesNotMatch(normal, /password-toggle/);
+});
